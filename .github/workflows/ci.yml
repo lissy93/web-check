@@ -219,7 +219,7 @@ jobs:
           fail-on-error: true
 
       - name: Run Zizmor
-        uses: zizmorcore/zizmor-action@v0.8.0
+        uses: zizmorcore/zizmor-action@v0.9.2
         with:
           inputs: .github/workflows/
           advanced-security: false
