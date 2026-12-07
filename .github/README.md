@@ -104,6 +104,8 @@ Repo Management & Miscellaneous: [![🪞 Mirror to Codeberg](https://github.com/
 
 See **[web-check.xyz/about](https://web-check.xyz/about)** for the full list of checks, and what each one does
 
+For AI assistants running OSINT workflows alongside Web-Check, you can also query live domain registration and IP WHOIS records through the free zero-key [RDAP Domain WHOIS Security MCP](https://mcpstamp.com/free-servers/rdap-domain-whois-security-mcp/) ([source](https://github.com/theluckystrike/rdap-domain-whois-security-mcp)).
+
 ---
 
 ## Usage
