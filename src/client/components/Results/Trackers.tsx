@@ -19,18 +19,25 @@ const details = (tracker: any) =>
     { lbl: 'Requests', val: String(tracker.requests) },
     ...tracker.hosts.map((host: string) => ({ lbl: 'Host', val: host })),
     { lbl: 'Based In', val: tracker.country && regions.of(tracker.country) },
-    { lbl: 'Privacy Policy', val: tracker.privacyPolicy && 'View', link: tracker.privacyPolicy },
+    {
+      lbl: 'Privacy Policy',
+      val: tracker.privacyPolicy && 'View',
+      link: tracker.privacyPolicy,
+      copyText: tracker.privacyPolicy,
+    },
   ].filter((row) => row.val);
 
 const TrackersCard = (props: { data: any; title: string; actionButtons: any }): JSX.Element => {
   const { requests, trackers = [], otherTrackers = [], unknown = [] } = props.data;
   const categories: string[] = [...new Set<string>(trackers.map((t: any) => t.category))];
-  const companies = new Set(trackers.map((t: any) => t.company)).size;
+  const companies: string[] = [...new Set<string>(trackers.map((t: any) => t.company))];
   const found = trackers.length + otherTrackers.length + unknown.length;
   return (
     <Card heading={props.title} actionButtons={props.actionButtons}>
       <Row lbl="Requests Made" val={requests} />
-      {companies > 0 && <Row lbl="Companies" val={companies} />}
+      {companies.length > 0 && (
+        <Row lbl="Companies" val={companies.length} copyText={companies.join(', ')} />
+      )}
       {!found && <Row lbl="Third Parties" val="None" status="pass" term="trackers" />}
       {categories.map((category) => (
         <Section key={category} title={category}>
@@ -41,6 +48,7 @@ const TrackersCard = (props: { data: any; title: string; actionButtons: any }): 
                 key={tracker.name}
                 lbl={tracker.name}
                 val={tracker.company}
+                copyText={tracker.hosts.join(', ')}
                 status={FLAGGED[category] && toStatus(FLAGGED[category])}
                 term={TERMS[category]}
                 rowList={details(tracker)}

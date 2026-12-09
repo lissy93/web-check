@@ -79,6 +79,7 @@ const SslCertCard = (props: { data: any; title: string; actionButtons: any }): J
         <ExpandableRow
           lbl="Alternative Names"
           val={altNames.length}
+          copyText={altNames.join(', ')}
           rowList={altNames.map((name: string) => ({ lbl: name }))}
         />
       )}
