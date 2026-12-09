@@ -7,7 +7,7 @@ const SubdomainsCard = (props: { data: any; title: string; actionButtons: any })
   return (
     <Card heading={props.title} actionButtons={props.actionButtons}>
       <Row lbl="Base Domain" val={domain} />
-      <Row lbl="Subdomains Found" val={formatNumber(count)} />
+      <Row lbl="Subdomains Found" val={formatNumber(count)} copyText={subdomains.join(', ')} />
       {truncated && <Row lbl="Showing" val={`First ${formatNumber(subdomains.length)}`} />}
       {subdomains.map((sub: string) => (
         <Row key={sub}>

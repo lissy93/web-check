@@ -20,13 +20,23 @@ const groupByTag = (records: any[]) => {
   return Object.entries(groups).filter(([, values]) => values.length);
 };
 
+// Records as DNS writes them, e.g. 0 issue "letsencrypt.org"
+const asDns = (records: any[]) =>
+  records.map(({ tag, value, critical }) => `${critical ? 128 : 0} ${tag} "${value}"`).join(', ');
+
 const CaaRecordsCard = (props: { data: any; title: string; actionButtons: any }): JSX.Element => {
   const { domain, records = [] } = props.data;
   const [finding] = caaRecords(props.data);
   return (
     <Card heading={props.title} actionButtons={props.actionButtons}>
       <Row lbl="Domain" val={domain} />
-      <Row lbl="CAA Records" val={records.length || 'None'} term="caa" {...fromFinding(finding)} />
+      <Row
+        lbl="CAA Records"
+        val={records.length || 'None'}
+        copyText={asDns(records)}
+        term="caa"
+        {...fromFinding(finding)}
+      />
       {groupByTag(records).map(([tag, values]) => (
         <ListRow key={tag} title={titles[tag] || tag} list={values} />
       ))}

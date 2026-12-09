@@ -28,28 +28,36 @@ const cveDetails = (v: Vuln) =>
     .filter(Boolean)
     .join(' · ');
 
+const cveList = (list: Vuln[]) =>
+  list
+    .map((v) => [v.id, v.kev && 'Exploited', cveDetails(v)].filter(Boolean).join(' · '))
+    .join('\n');
+
 const VulnerabilitiesCard = (props: {
   data: any;
   title: string;
   actionButtons: any;
 }): JSX.Element => {
   const vulns: Vuln[] = props.data.vulns || [];
-  const exploited = vulns.filter((v) => v.kev).length;
+  const exploited = vulns.filter((v) => v.kev);
   const [finding] = checkVulns(props.data);
-  const cveList = vulns
-    .map((v) => [v.id, v.kev && 'Exploited', cveDetails(v)].filter(Boolean).join(' · '))
-    .join('\n');
   return (
     <Card heading={props.title} actionButtons={props.actionButtons} styles={cardStyles}>
       <Row
         lbl="Known CVEs"
         val={vulns.length || 'None'}
-        copyText={cveList}
+        copyText={cveList(vulns)}
         term="cve"
         {...fromFinding(finding)}
       />
-      {exploited > 0 && (
-        <Row lbl="Actively exploited" val={exploited} status="error" term="known-exploited" />
+      {exploited.length > 0 && (
+        <Row
+          lbl="Actively exploited"
+          val={exploited.length}
+          copyText={cveList(exploited)}
+          status="error"
+          term="known-exploited"
+        />
       )}
       <div className="cves">
         {vulns.map((v) => (
