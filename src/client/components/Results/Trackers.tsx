@@ -48,7 +48,6 @@ const TrackersCard = (props: { data: any; title: string; actionButtons: any }): 
                 key={tracker.name}
                 lbl={tracker.name}
                 val={tracker.company}
-                copyText={tracker.hosts.join(', ')}
                 status={FLAGGED[category] && toStatus(FLAGGED[category])}
                 term={TERMS[category]}
                 rowList={details(tracker)}
