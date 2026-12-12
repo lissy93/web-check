@@ -22,7 +22,10 @@ const groupByTag = (records: any[]) => {
 
 // Records as DNS writes them, e.g. 0 issue "letsencrypt.org"
 const asDns = (records: any[]) =>
-  records.map(({ tag, value, critical }) => `${critical ? 128 : 0} ${tag} "${value}"`).join(', ');
+  records
+    .map(({ tag, value, critical }) => `${critical ? 128 : 0} ${tag} "${value}"`)
+    .sort()
+    .join('\n');
 
 const CaaRecordsCard = (props: { data: any; title: string; actionButtons: any }): JSX.Element => {
   const { domain, records = [] } = props.data;
