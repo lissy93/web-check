@@ -13,6 +13,7 @@ const BreachesCard = (props: { data: any; title: string; actionButtons: any }): 
       <Row
         lbl="Breaches"
         val={breaches.length || 'None'}
+        copyText={breaches.map((breach: any) => breach.title).join(', ')}
         term="data-breach"
         {...fromFinding(result)}
       />
