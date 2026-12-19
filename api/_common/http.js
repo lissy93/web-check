@@ -4,6 +4,11 @@
 
 const DEFAULT_TIMEOUT = 60000;
 
+// Cap on buffered response bodies, matching the streaming cap in carbon.js:
+// the timeout bounds time, not bytes, so without a cap one target can stream
+// a multi-GB body into the shared process until it runs out of memory
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
 const buildAuth = (auth) => {
   if (!auth?.username) return null;
   return 'Basic ' + Buffer.from(`${auth.username}:${auth.password}`).toString('base64');
@@ -32,10 +37,29 @@ const headersToObject = (headers) => {
 // UTF-16 byte order marks, which browsers follow over the declared charset
 const BOMS = { fffe: 'utf-16le', feff: 'utf-16be' };
 
+// Read the body incrementally, cancelling the stream once it exceeds the cap
+const readBodyBytes = async (response) => {
+  if (!response.body?.getReader) return Buffer.from(await response.arrayBuffer());
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`Response body exceeded the ${MAX_BODY_BYTES} byte limit`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, total);
+};
+
 // Auto-parse JSON when the response advertises it, fall back to raw text
 const parseBody = async (response) => {
   const ct = (response.headers.get('content-type') || '').toLowerCase();
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const bytes = await readBodyBytes(response);
   const text = new TextDecoder(BOMS[bytes.toString('hex', 0, 2)] || 'utf-8').decode(bytes);
   if (!text) return ct.includes('json') ? null : '';
   if (ct.includes('json')) {
