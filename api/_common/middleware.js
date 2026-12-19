@@ -39,13 +39,22 @@ const timeoutErrorMsg =
 
 // A middleware function used by all API routes on all platforms
 const commonMiddleware = (handler) => {
-  // Create a timeout promise, to throw an error if a request takes too long
-  const createTimeoutPromise = (timeoutMs) => {
-    return new Promise((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`Request timed-out after ${timeoutMs} ms`));
-      }, timeoutMs);
+  // Race a handler against the timeout. When the timeout wins, the abort
+  // signal handed to the handler fires so its in-flight work can stop
+  // instead of running on unseen; the timer is always cleared once the
+  // race settles, so fast requests leave no timer pending behind them
+  const runWithTimeout = (startHandler) => {
+    const controller = new AbortController();
+    let timer;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error(`Request timed-out after ${TIMEOUT} ms`));
+      }, TIMEOUT);
     });
+    return Promise.race([startHandler(controller.signal), timeoutPromise]).finally(() =>
+      clearTimeout(timer),
+    );
   };
 
   // Vercel
@@ -64,7 +73,7 @@ const commonMiddleware = (handler) => {
 
     try {
       const url = normalizeUrl(rawUrl);
-      const result = await Promise.race([handler(url, request), createTimeoutPromise(TIMEOUT)]);
+      const result = await runWithTimeout((signal) => handler(url, request, signal));
       response.status(200).json(typeof result === 'object' ? result : JSON.parse(result));
     } catch (error) {
       const isTimeout = error.message.includes('timed-out') || response.statusCode === 504;
@@ -89,10 +98,7 @@ const commonMiddleware = (handler) => {
 
     try {
       const url = normalizeUrl(rawUrl);
-      const result = await Promise.race([
-        handler(url, event, context),
-        createTimeoutPromise(TIMEOUT),
-      ]);
+      const result = await runWithTimeout((signal) => handler(url, event, context, signal));
       return {
         statusCode: 200,
         body: typeof result === 'object' ? JSON.stringify(result) : result,

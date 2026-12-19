@@ -100,11 +100,14 @@ const send = async (method, url, body, opts = {}) => {
   const authHeader = buildAuth(opts.auth);
   if (authHeader) headers.authorization = authHeader;
 
+  // Honour a caller-supplied abort signal (e.g. the middleware timeout
+  // signal) alongside our own timeout, so either one cancels the fetch
+  const timeoutSignal = AbortSignal.timeout(opts.timeout || DEFAULT_TIMEOUT);
   const init = {
     method,
     headers,
     redirect: opts.redirect || 'follow',
-    signal: AbortSignal.timeout(opts.timeout || DEFAULT_TIMEOUT),
+    signal: opts.signal ? AbortSignal.any([timeoutSignal, opts.signal]) : timeoutSignal,
   };
 
   if (body !== undefined && body !== null) {
