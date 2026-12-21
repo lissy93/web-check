@@ -1,5 +1,6 @@
 import { bracketIPv6 } from './parse-target.js';
 import { shouldSkip } from './check-skipper.js';
+import { requestSignal } from './request-context.js';
 
 const normalizeUrl = (url) => {
   const withScheme = url.startsWith('http') ? url : `https://${url}`;
@@ -40,8 +41,9 @@ const timeoutErrorMsg =
 // A middleware function used by all API routes on all platforms
 const commonMiddleware = (handler) => {
   // Race a handler against the timeout. When the timeout wins, the abort
-  // signal handed to the handler fires so its in-flight work can stop
-  // instead of running on unseen; the timer is always cleared once the
+  // signal stored in the request context fires, so fetches the handler is
+  // still waiting on (through the shared wrapper in http.js) are cancelled
+  // instead of running on unseen. The timer is always cleared once the
   // race settles, so fast requests leave no timer pending behind them
   const runWithTimeout = (startHandler) => {
     const controller = new AbortController();
@@ -52,9 +54,10 @@ const commonMiddleware = (handler) => {
         reject(new Error(`Request timed-out after ${TIMEOUT} ms`));
       }, TIMEOUT);
     });
-    return Promise.race([startHandler(controller.signal), timeoutPromise]).finally(() =>
-      clearTimeout(timer),
+    const result = requestSignal.run(controller.signal, () =>
+      Promise.race([startHandler(), timeoutPromise]),
     );
+    return result.finally(() => clearTimeout(timer));
   };
 
   // Vercel
@@ -73,7 +76,7 @@ const commonMiddleware = (handler) => {
 
     try {
       const url = normalizeUrl(rawUrl);
-      const result = await runWithTimeout((signal) => handler(url, request, signal));
+      const result = await runWithTimeout(() => handler(url, request));
       response.status(200).json(typeof result === 'object' ? result : JSON.parse(result));
     } catch (error) {
       const isTimeout = error.message.includes('timed-out') || response.statusCode === 504;
@@ -98,7 +101,7 @@ const commonMiddleware = (handler) => {
 
     try {
       const url = normalizeUrl(rawUrl);
-      const result = await runWithTimeout((signal) => handler(url, event, context, signal));
+      const result = await runWithTimeout(() => handler(url, event, context));
       return {
         statusCode: 200,
         body: typeof result === 'object' ? JSON.stringify(result) : result,

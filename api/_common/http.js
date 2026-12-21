@@ -2,6 +2,8 @@
 // opts.headers, opts.auth, opts.timeout, opts.validateStatus; returns
 // { data, status, statusText, headers, url }; throws errors with response/code
 
+import { requestSignal } from './request-context.js';
+
 const DEFAULT_TIMEOUT = 60000;
 
 const buildAuth = (auth) => {
@@ -100,14 +102,19 @@ const send = async (method, url, body, opts = {}) => {
   const authHeader = buildAuth(opts.auth);
   if (authHeader) headers.authorization = authHeader;
 
-  // Honour a caller-supplied abort signal (e.g. the middleware timeout
-  // signal) alongside our own timeout, so either one cancels the fetch
-  const timeoutSignal = AbortSignal.timeout(opts.timeout || DEFAULT_TIMEOUT);
+  // Cancel the fetch when any of these fire: our own timeout, a signal the
+  // caller passed in opts, or the middleware's request timeout (read from
+  // the request context), so a request that has already timed out does not
+  // leave fetches running on unseen
+  const signals = [AbortSignal.timeout(opts.timeout || DEFAULT_TIMEOUT)];
+  if (opts.signal) signals.push(opts.signal);
+  const requestTimeout = requestSignal.getStore();
+  if (requestTimeout) signals.push(requestTimeout);
   const init = {
     method,
     headers,
     redirect: opts.redirect || 'follow',
-    signal: opts.signal ? AbortSignal.any([timeoutSignal, opts.signal]) : timeoutSignal,
+    signal: signals.length > 1 ? AbortSignal.any(signals) : signals[0],
   };
 
   if (body !== undefined && body !== null) {
