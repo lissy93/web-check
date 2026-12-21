@@ -686,6 +686,13 @@ const threats = {
     definition: "Incidents where a site's user data was leaked or stolen, and later made public.",
     fail: 'Accounts from this site have been exposed, and reused passwords may be tried on other sites.',
   },
+  infostealer: {
+    title: 'Infostealers',
+    check: 'infostealers',
+    definition:
+      'Malware that copies the passwords, cookies and other data saved in a browser, for criminals to sell or use.',
+    fail: 'Stolen passwords and session cookies can keep working until they are changed or expire.',
+  },
   cve: {
     title: 'Known Vulnerabilities (CVEs)',
     check: 'vulnerabilities',
