@@ -1221,6 +1221,68 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+
+  /infostealers:
+    get:
+      summary: Retrieve known infostealer infections tied to the domain, via Hudson Rock
+      tags:
+        - Security
+      parameters:
+        - name: url
+          in: query
+          required: true
+          description: The URL to fetch results about
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domain:
+                    type: string
+                    description: The registrable domain that was looked up
+                    example: 'tesla.com'
+                  employees:
+                    type: integer
+                    description: Infected computers holding staff logins for the domain
+                    example: 578
+                  users:
+                    type: integer
+                    description: Infected computers holding user logins for the domain
+                    example: 31936
+                  thirdParties:
+                    type: integer
+                    description: Infected computers holding staff logins for other sites
+                    example: 848
+                  lastEmployee:
+                    type: string
+                    nullable: true
+                    description: When the latest staff infection happened
+                    example: '2026-12-14T00:00:00.000Z'
+                  lastUser:
+                    type: string
+                    nullable: true
+                    description: When the latest user infection happened
+                    example: '2026-12-15T12:00:36.000Z'
+                  families:
+                    type: array
+                    description: The most common named stealer families, most common first
+                    items:
+                      type: string
+                    example: ['RedLine', 'Lumma', 'Raccoon']
+        '204':
+          $ref: '#/components/responses/Skipped'
+        '500':
+          $ref: '#/components/responses/Error'
+        '400':
+          $ref: '#/components/responses/MissingParam'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /linked-pages:
     get:
       summary: Retrieve linked pages data
