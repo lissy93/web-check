@@ -12,6 +12,7 @@ import caaRecords from './rules/caa-records';
 import securityTxt from './rules/security-txt';
 import threats from './rules/threats';
 import breaches from './rules/breaches';
+import infostealers from './rules/infostealers';
 import blockLists from './rules/block-lists';
 import firewall from './rules/firewall';
 import cookies from './rules/cookies';
@@ -42,6 +43,7 @@ export const analyzers: Partial<Record<CheckId, Analyzer>> = {
   'security-txt': securityTxt,
   threats,
   breaches,
+  infostealers,
   'block-lists': blockLists,
   firewall,
   cookies,

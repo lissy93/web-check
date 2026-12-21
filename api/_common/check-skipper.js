@@ -108,6 +108,7 @@ const publicOnlyChecks = [
   'block-lists',
   'breaches',
   'dnssec',
+  'infostealers',
   'location',
   'quality',
   'rank',
