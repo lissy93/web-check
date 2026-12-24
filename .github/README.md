@@ -179,6 +179,7 @@ But there are some optional environmental variables that you can set to give you
 | `TRANCO_USERNAME`      | Your Tranco account email, used with the key above                                                                                                                                                    |
 | `GITHUB_TOKEN`         | A GitHub token ([get here](https://github.com/settings/tokens)). Raises the GitHub rate limit for the social presence check                                                                           |
 | `CERTSPOTTER_TOKEN`    | A CertSpotter API token ([get here](https://sslmate.com/certspotter/api/)). Raises the CertSpotter rate limit for the subdomains check                                                                |
+| `IP2LOCATION_IO_API_KEY` | An IP2Location.io API key ([get here](https://www.ip2location.io/sign-up)). Optional for the location check, which also works without a key                                                          |
 
 **Configuration Settings**:
 

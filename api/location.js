@@ -95,6 +95,29 @@ const providers = [
           }
         : null,
   },
+  {
+    name: 'ip2location.io',
+    url: (ip) => {
+      const key = process.env.IP2LOCATION_IO_API_KEY;
+      return `https://api.ip2location.io/?ip=${encodeURIComponent(ip)}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+    },
+    parse: (d) =>
+      d?.country_code
+        ? {
+            ip: d.ip,
+            city: d.city_name,
+            region: d.region_name,
+            country_name: d.country_name,
+            country_code: d.country_code,
+            postal: d.zip_code,
+            latitude: d.latitude,
+            longitude: d.longitude,
+            org: d.as,
+            asn: parseInt(d.asn) || undefined,
+            timezone: d.time_zone,
+          }
+        : null,
+  },
 ];
 
 // Query a single provider, throw unless it yields a usable result
