@@ -21,8 +21,24 @@ const ensureChromiumBin = async () => {
   }
 };
 
+// Wappalyzer's default launch args, minus the ones that turn off same-origin rules
+const ensureChromiumArgs = () => {
+  if (process.env.CHROMIUM_ARGS) return;
+  const dataDir = process.env.CHROMIUM_DATA_DIR || '/tmp/chromium';
+  process.env.CHROMIUM_ARGS = [
+    '--headless',
+    '--single-process',
+    '--no-sandbox',
+    '--no-zygote',
+    '--disable-gpu',
+    '--ignore-certificate-errors',
+    `--user-data-dir=${dataDir}`,
+  ].join(' ');
+};
+
 const techStackHandler = async (url) => {
   await ensureChromiumBin();
+  ensureChromiumArgs();
   const { default: Wappalyzer } = await import('wappalyzer');
   const wappalyzer = new Wappalyzer({ userAgent: UA });
 
