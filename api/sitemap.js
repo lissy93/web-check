@@ -8,6 +8,10 @@ const log = createLogger('sitemap');
 const TIMEOUT = 6000;
 const MAX_DEPTH = 3;
 const MAX_CHILD_SITEMAPS = 25;
+// Global cap on child sitemap fetches per request, shared across all index
+// levels: per-level limits alone allow 25 + 625 + 15,625 fetches for a
+// 3-deep index tree, so the total work must be budgeted, not just the fan-out
+const MAX_SITEMAP_FETCHES = 100;
 const MAX_URLS = 5000;
 
 const HEADERS = { accept: 'application/xml, text/xml, application/rss+xml, */*;q=0.1' };
@@ -42,13 +46,19 @@ const findSitemapInRobots = async (origin) => {
   return null;
 };
 
-// Recursively flatten a sitemap-index into its child url sets
-const expandSitemap = async (parsed, depth) => {
+// Recursively flatten a sitemap-index into its child url sets, spending
+// from a fetch budget shared across every level of the tree
+const expandSitemap = async (parsed, depth, budget) => {
   if (!parsed?.sitemapindex?.sitemap || depth >= MAX_DEPTH) return parsed;
-  const children = parsed.sitemapindex.sitemap
+  const listed = parsed.sitemapindex.sitemap
     .map((s) => s?.loc?.[0])
     .filter(Boolean)
     .slice(0, MAX_CHILD_SITEMAPS);
+  const children = listed.slice(0, budget.remaining);
+  budget.remaining -= children.length;
+  if (children.length < listed.length) {
+    log.debug(`sitemap fetch budget exhausted, skipping ${listed.length - children.length} children`);
+  }
   const fetched = await Promise.all(
     children.map((loc) =>
       fetchSitemap(loc).catch((error) => {
@@ -58,7 +68,7 @@ const expandSitemap = async (parsed, depth) => {
     ),
   );
   const expanded = await Promise.all(
-    fetched.map((child) => (child ? expandSitemap(child, depth + 1) : null)),
+    fetched.map((child) => (child ? expandSitemap(child, depth + 1, budget) : null)),
   );
   const urls = expanded.flatMap((child) => child?.urlset?.url || []);
   return {
@@ -115,7 +125,7 @@ const sitemapHandler = async (url) => {
   }
   if (!parsed) return { skipped: 'No sitemap found for this site' };
   try {
-    return slimResult(await expandSitemap(parsed, 0));
+    return slimResult(await expandSitemap(parsed, 0, { remaining: MAX_SITEMAP_FETCHES }));
   } catch (error) {
     return upstreamError(error, 'Sitemap fetch');
   }
