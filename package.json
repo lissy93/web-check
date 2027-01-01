@@ -83,7 +83,7 @@
     "nodemon": "^3.1.14",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
-    "sass": "^1.108.2"
+    "sass": "^2.3.0"
   },
   "prettier": {
     "printWidth": 100,
